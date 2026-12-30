@@ -4,14 +4,24 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define HLL_NUM_REGISTERS 1024   /* m = 2^10 */
-#define HLL_B 10                 /* bits de precisión → ~1.04/sqrt(m) ≈ 1% error estándar */
+/*
+ * Bits que eligen el registro. Más bits = menos error y más memoria:
+ *   b = 10 → 1,024 registros  → error estándar 3.25%
+ *   b = 12 → 4,096 registros  → error estándar 1.62%
+ *   b = 14 → 16,384 registros → error estándar 0.81%
+ * Se puede cambiar al compilar, p. ej. "make pruebas B=14".
+ */
+#ifndef HLL_B
+#define HLL_B 10
+#endif
+#define HLL_NUM_REGISTERS (1u << HLL_B)   /* m = 2^b */
 
 /*
  * HyperLogLog: estructura para estimar la cardinalidad (número de elementos
- * distintos) de un multiconjunto usando aproximadamente 1 KB de registros.
- * Cada registro guarda el máximo número de ceros iniciales (rho) visto
- * en el subconjunto de hashes que cae en ese bucket.
+ * distintos) de un multiconjunto. Con b = 10 usa aproximadamente 1 KB.
+ * Cada registro guarda el máximo rho visto en los hashes que caen en ese
+ * bucket. rho es la posición del primer 1: los ceros iniciales más uno.
+ * Un registro en 0 significa que ningún hash cayó en él.
  */
 typedef struct {
     uint8_t registers[HLL_NUM_REGISTERS];
@@ -27,13 +37,13 @@ void hll_init(HLL *hll);
 /* Añade un elemento (cadena): hashea, actualiza el registro correspondiente con rho. */
 void hll_add(HLL *hll, const char *item);
 
-/* Devuelve la estimación de cardinalidad (con correcciones de rango pequeño/grande). */
+/* Devuelve la estimación de cardinalidad (con corrección de rango pequeño). */
 double hll_count(const HLL *hll);
 
 /* Fusiona src en dst: dst[j] = max(dst[j], src[j]). Permite combinar conteos de varios días. */
 void hll_merge(HLL *dst, const HLL *src);
 
-/* Error estándar teórico en tanto por uno (p. ej. 0.01 ≈ 1%). */
+/* Error estándar teórico en tanto por uno (p. ej. 0.0325 = 3.25%). */
 double hll_error_rate(const HLL *hll);
 
 #endif /* HLL_H */

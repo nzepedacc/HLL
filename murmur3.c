@@ -18,8 +18,11 @@ static inline uint64_t rotl64(uint64_t x, int8_t r) {
 
 #define BIG_CONSTANT(x) (x##ULL)
 
-static inline uint64_t getblock64(const uint64_t *p, int i) {
-    return p[i];
+/* memcpy evita leer memoria no alineada, que en C es comportamiento indefinido. */
+static inline uint64_t getblock64(const uint8_t *p, int i) {
+    uint64_t v;
+    memcpy(&v, p + (size_t)i * 8, sizeof(v));
+    return v;
 }
 
 /* Mezcla final: avalancha de bits para que todos influyan en el resultado. */
@@ -42,7 +45,7 @@ void MurmurHash3_x64_128(const void *key, int len, uint32_t seed, void *out) {
     const uint64_t c1 = BIG_CONSTANT(0x87c37b91114253d5);
     const uint64_t c2 = BIG_CONSTANT(0x4cf5ad432745937f);
 
-    const uint64_t *blocks = (const uint64_t *)data;
+    const uint8_t *blocks = data;
 
     for (int i = 0; i < nblocks; i++) {
         uint64_t k1 = getblock64(blocks, i * 2 + 0);

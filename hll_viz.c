@@ -1,9 +1,8 @@
 /*
  * Visualizador ASCII del HyperLogLog: cuadrícula 32x32 donde cada celda
- * es un registro. El valor del registro (número de ceros iniciales máximos
- * vistos en ese bucket) se mapea a un carácter de “densidad”: más alto
- * implica que ese bucket ha recibido muchos hashes con muchos ceros iniciales,
- * es decir, mayor carga en esa zona del espacio de hash.
+ * es un registro. El valor del registro (máximo rho visto en ese bucket) se
+ * mapea a un carácter de “densidad”. Un valor alto indica que cayó al menos un
+ * hash poco común, no que el bucket haya recibido más elementos.
  */
 
 #include "hll_viz.h"
@@ -12,6 +11,10 @@
 
 #define ROWS 32
 #define COLS 32
+
+#if HLL_B != 10
+#error "El heatmap de 32x32 necesita b = 10 (1024 registros)"
+#endif
 
 /* Caracteres UTF-8 de densidad (varios bytes); no caben en un solo char. */
 static const char *density_str(uint8_t value) {
@@ -31,7 +34,7 @@ void hll_draw(const HLL *hll, const HLLVizOptions *opts) {
         putchar('\n');
     }
 
-    puts("\n  Leyenda: . vacio  [1-2] bajo  [3-5] medio  [6-9] alto  [10+] saturado");
+    puts("\n  Leyenda: . vacio  [1-2] bajo  [3-5] medio  [6-9] alto  [10+] muy alto");
 
     if (opts != NULL && opts->real_count > 0) {
         double est = hll_count(hll);

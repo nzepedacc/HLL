@@ -37,7 +37,7 @@ static void scenario_1(void) {
 
     printf(ANSI_HOME_CLEAR);
     puts("Escenario 1: 1,000 IDs únicos\n");
-    draw_frame(&hll, INSERTS_1, 0, INSERTS_1, "Escenario 1: 1,000 IDs únicos");
+    draw_frame(&hll, 0, 0, INSERTS_1, "Escenario 1: 1,000 IDs únicos");
 
     size_t next_trigger = INSERTS_1 / 10;
     for (size_t i = 0; i < INSERTS_1; i++) {
@@ -46,7 +46,7 @@ static void scenario_1(void) {
         hll_add(&hll, buf);
 
         if (i + 1 >= next_trigger || i + 1 == INSERTS_1) {
-            draw_frame(&hll, INSERTS_1, i + 1, INSERTS_1, "Escenario 1: 1,000 IDs únicos");
+            draw_frame(&hll, i + 1, i + 1, INSERTS_1, "Escenario 1: 1,000 IDs únicos");
             next_trigger += INSERTS_1 / 10;
         }
     }
@@ -66,7 +66,7 @@ static void scenario_2(void) {
 
     printf(ANSI_HOME_CLEAR);
     puts("Escenario 2: 100,000 IDs únicos\n");
-    draw_frame(&hll, INSERTS_2, 0, INSERTS_2, "Escenario 2: 100,000 IDs únicos");
+    draw_frame(&hll, 0, 0, INSERTS_2, "Escenario 2: 100,000 IDs únicos");
 
     size_t next_trigger = INSERTS_2 / 10;
     for (size_t i = 0; i < INSERTS_2; i++) {
@@ -75,7 +75,7 @@ static void scenario_2(void) {
         hll_add(&hll, buf);
 
         if (i + 1 >= next_trigger || i + 1 == INSERTS_2) {
-            draw_frame(&hll, INSERTS_2, i + 1, INSERTS_2, "Escenario 2: 100,000 IDs únicos");
+            draw_frame(&hll, i + 1, i + 1, INSERTS_2, "Escenario 2: 100,000 IDs únicos");
             next_trigger += INSERTS_2 / 10;
         }
     }
@@ -168,7 +168,7 @@ int main(void) {
     printf("  HyperLogLog (1024 registros):     %zu bytes\n", hll_bytes);
     printf("  “HashSet” ingenuo 1,000 IDs:      ~%zu bytes (estimado)\n", naive_1k);
     printf("  “HashSet” ingenuo 100,000 IDs:     ~%zu bytes (estimado)\n", naive_100k);
-    printf("\n  El HLL mantiene ~1%% de error con ~1 KB independiente del cardinal.\n");
+    printf("\n  El HLL usa ~1 KB sin importar cuántos elementos haya, con un error estándar de 3.25%%.\n");
     printf("  Pulsa Enter para salir...");
     fflush(stdout);
     getchar();
