@@ -1,7 +1,9 @@
 /*
- * HyperLogLog — Estimación de cardinalidad con correcciones de rango
- * pequeño y grande. Referencia: Flajolet et al., "HyperLogLog: the analysis
- * of a near-optimal cardinality estimation algorithm" (2007).
+ * HyperLogLog — Estimación de cardinalidad con corrección de rango pequeño.
+ * Referencias:
+ *   Flajolet et al., "HyperLogLog: the analysis of a near-optimal cardinality
+ *   estimation algorithm" (2007).
+ *   Heule et al., "HyperLogLog in Practice" (2013), por el hash de 64 bits.
  */
 
 #include "hll.h"
@@ -15,7 +17,7 @@
 /*
  * Alpha: factor de corrección de sesgo del estimador raw.
  * Fórmula: alpha = 0.7213 / (1 + 1.079/m) para m >= 128.
- * Con m=1024: 0.7213/(1+1.079/1024) ≈ 0.720597.
+ * Con m=1024: 0.7213/(1+1.079/1024) ≈ 0.720541.
  * Sin este factor el estimador raw estaría sesgado; alpha lo corrige
  * para que el valor esperado del estimador coincida con n (cardinalidad).
  */
@@ -24,10 +26,6 @@ static double alpha_m(int m) {
         case 16:  return 0.673;
         case 32:  return 0.697;
         case 64:  return 0.709;
-        case 128: return 0.716;
-        case 256: return 0.718;
-        case 512: return 0.719;
-        case 1024: return 0.720597;
         default:
             return 0.7213 / (1.0 + 1.079 / (double)m);
     }
@@ -38,18 +36,18 @@ static double alpha_m(int m) {
  * al prefijo usado como índice. Intuición: si los hashes están uniformemente
  * distribuidos, la probabilidad de que los primeros k bits sean 0 es 2^(-k);
  * observar un rho alto sugiere muchos elementos distintos en ese bucket.
- * Con b=10, rho está en [1, 54].
+ * Con b=10, rho está en [1, 55]; 55 = los 54 bits restantes son 0.
  */
 static uint8_t rho(uint64_t w, uint8_t b) {
     int bits_rest = 64 - b;
     uint64_t mask = (UINT64_C(1) << bits_rest) - 1;
     uint64_t v = w & mask;
-    if (v == 0) return (uint8_t)bits_rest;
+    if (v == 0) return (uint8_t)(bits_rest + 1);
     for (int count = 1; count <= bits_rest; count++) {
         if ((v >> (bits_rest - count)) & 1)
             return (uint8_t)count;
     }
-    return (uint8_t)bits_rest;
+    return (uint8_t)(bits_rest + 1);
 }
 
 void hll_init(HLL *hll) {
@@ -109,13 +107,10 @@ double hll_count(const HLL *hll) {
         if (L != 0.0) return L;
     }
 
-    /* Corrección rango grande (Flajolet et al.): para cardinalidades muy altas
-     * el estimador raw subestima. Umbral empírico 2^32/30; entonces
-     * E* = -2^32 * ln(1 - E/2^32) corrige el sesgo. */
-    if (E > (1.0 / 30.0) * (1ULL << 32)) {
-        E = -(1ULL << 32) * log1p(-E / (1ULL << 32));
-    }
-
+    /* El artículo de 2007 agrega una corrección para cardinalidades cercanas a
+     * 2^32, porque usa un hash de 32 bits y ahí empiezan las colisiones. Este
+     * proyecto usa 64 bits, así que esa corrección no hace falta: aplicarla
+     * introduciría un error en lugar de quitarlo. */
     return E;
 }
 
@@ -127,11 +122,10 @@ void hll_merge(HLL *dst, const HLL *src) {
 }
 
 /*
- * Error estándar teórico: 1.04/sqrt(m). Con m=1024 → ~1.04/32 ≈ 0.0325
- * en tanto por uno (~3.25%). En la práctica con las correcciones suele
- * estar alrededor del 1% para b=10.
+ * Error estándar teórico: 1.04/sqrt(m). Con m=1024 → 1.04/32 = 0.0325 (3.25%).
+ * Las correcciones quitan sesgo, no reducen este error: para bajarlo hacen
+ * falta más registros. "make pruebas" lo mide.
  */
 double hll_error_rate(const HLL *hll) {
-    (void)hll;
-    return 1.04 / sqrt((double)HLL_NUM_REGISTERS);
+    return 1.04 / sqrt((double)hll->m);
 }

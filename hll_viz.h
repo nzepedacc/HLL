@@ -19,8 +19,8 @@ typedef struct {
  * 0 → '·', 1-2 → '░', 3-5 → '▒', 6-9 → '▓', 10+ → '█'.
  * Si opts != NULL y real_count > 0, imprime también estimación, conteo real,
  * error % y memoria debajo del heatmap.
- * La densidad del heatmap refleja cómo se distribuyen los hashes: buckets
- * con más colisiones (valores altos) aparecen más llenos.
+ * Un valor alto no significa que el bucket recibió más elementos, sino que
+ * recibió al menos un hash poco común, con muchos ceros iniciales.
  */
 void hll_draw(const HLL *hll, const HLLVizOptions *opts);
 
